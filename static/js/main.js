@@ -270,6 +270,7 @@
   const codeFindingsContainer = document.getElementById("codeFindingsContainer");
   const codeSeverityFilter = document.getElementById("codeSeverityFilter");
   const exportScanJsonBtn = document.getElementById("exportScanJsonBtn");
+  const exportCbomBtn = document.getElementById("exportCbomBtn");
   const downloadPdfBtn = document.getElementById("downloadPdfBtn");
 
   if (codeScanForm && sourceFileInput) {
@@ -460,6 +461,39 @@
       });
     }
 
+    if (exportCbomBtn) {
+      exportCbomBtn.addEventListener("click", async () => {
+        if (!lastScanPayload) return;
+        exportCbomBtn.disabled = true;
+        codeScannerStatus.textContent = "Building CycloneDX CBOM...";
+        try {
+          const response = await fetch("/api/export-cbom", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(lastScanPayload),
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            codeScannerStatus.textContent = data.error || "CBOM export failed.";
+            return;
+          }
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "ecdat-cbom.cdx.json";
+          a.click();
+          URL.revokeObjectURL(url);
+          const unsafe = (lastScanPayload.inventory && lastScanPayload.inventory.mosca_unsafe) || 0;
+          codeScannerStatus.textContent = `Downloaded CycloneDX CBOM. Mosca flags ${unsafe} asset(s) as urgent.`;
+        } catch (_err) {
+          codeScannerStatus.textContent = "Network error while exporting the CBOM.";
+        } finally {
+          exportCbomBtn.disabled = false;
+        }
+      });
+    }
+
     if (downloadPdfBtn) {
       downloadPdfBtn.addEventListener("click", async () => {
         if (!lastScanPayload) {
@@ -585,6 +619,7 @@
         });
         fileSummaryStrip.hidden = (data.file_summaries || []).length === 0;
         exportScanJsonBtn.hidden = false;
+        if (exportCbomBtn) exportCbomBtn.hidden = false;
         if (downloadPdfBtn) {
           downloadPdfBtn.disabled = false;
           downloadPdfBtn.title = "Download PDF Security Audit Report";

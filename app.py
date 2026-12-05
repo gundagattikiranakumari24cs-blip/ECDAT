@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import socket
 import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -21,6 +22,17 @@ from auth_db import (
     init_db,
     login_required,
     verify_user_credentials,
+)
+from backend import (
+    annotate_findings,
+    build_cyclonedx_cbom,
+    evaluate_mosca,
+    init_inventory_db,
+    inspect_tls_endpoint,
+    list_scans,
+    load_scan,
+    save_scan,
+    summarize_inventory,
 )
 from pdf_report import build_quantum_analysis_pdf, build_security_audit_pdf
 from quantum_analysis import build_quantum_analysis
@@ -52,6 +64,7 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 init_db()
+init_inventory_db()
 
 ALLOWED_SOURCE_EXTENSIONS = {".py", ".java", ".js", ".txt"}
 MAX_UPLOAD_FILES = 10
@@ -85,6 +98,15 @@ class CodeFinding:
 
 # Ordered from most specific to most general; overlapping spans on a line are skipped.
 CRYPTO_SIGNATURES = [
+    {
+        "pattern": re.compile(
+            r"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
+            re.IGNORECASE,
+        ),
+        "severity": "Critical",
+        "quantum_status": "Hard-coded key material",
+        "recommendation": "Remove the private key from source. Store it in a KMS or HSM and rotate it.",
+    },
     {
         "pattern": re.compile(
             r"(?<![a-zA-Z0-9])(ml[-_ ]?kem(?:[-_ ]?\d+)?|kyber(?:[-_ ]?\d+)?|ml[-_ ]?dsa(?:[-_ ]?\d+)?|dilithium(?:[-_ ]?\d+)?|slh[-_ ]?dsa|sphincs\+|tls\s*1\.3)(?![a-zA-Z0-9])",
@@ -233,6 +255,35 @@ def _scan_line_for_matches(line: str) -> List[Tuple[str, dict]]:
             results.append((norm_token, rule))
 
     return results
+
+
+def _current_user_id() -> Optional[int]:
+    user_id = session.get("user_id")
+    return int(user_id) if user_id else None
+
+
+def _store_classified_scan(
+    source: str,
+    analyzed_at: str,
+    posture_score: int,
+    findings: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Classify findings with Mosca's timeline, persist them, and return API fields."""
+    annotated = annotate_findings(findings)
+    summary = summarize_inventory(annotated)
+    scan_id = save_scan(
+        user_id=_current_user_id(),
+        source=source,
+        created_at=analyzed_at,
+        posture_score=posture_score,
+        summary=summary,
+        findings=annotated,
+    )
+    return {
+        "scan_id": scan_id,
+        "findings": annotated,
+        "inventory": summary,
+    }
 
 
 def compute_posture_summary(severities: Sequence[str]) -> Tuple[int, Dict[str, int]]:
@@ -458,14 +509,18 @@ def api_analyze():
 
     findings = analyze_crypto_input(raw_text)
     posture_score, severity_counts = compute_posture_summary([item.severity for item in findings])
+    analyzed_at = datetime.now(timezone.utc).isoformat()
+    stored = _store_classified_scan("quick-analyzer", analyzed_at, posture_score, [asdict(item) for item in findings])
 
     return jsonify(
         {
-            "analyzed_at": datetime.now(timezone.utc).isoformat(),
+            "analyzed_at": analyzed_at,
             "posture_score": posture_score,
             "total_findings": len(findings),
             "severity_counts": severity_counts,
-            "findings": [asdict(item) for item in findings],
+            "scan_id": stored["scan_id"],
+            "inventory": stored["inventory"],
+            "findings": stored["findings"],
         }
     )
 
@@ -523,15 +578,19 @@ def api_scan_code():
 
     posture_score, severity_counts = compute_posture_summary([item.severity for item in all_findings])
     total_lines_scanned = sum(item["line_count"] for item in file_summaries)
+    analyzed_at = datetime.now(timezone.utc).isoformat()
+    stored = _store_classified_scan("source-code", analyzed_at, posture_score, [asdict(item) for item in all_findings])
     scan_result = {
-        "analyzed_at": datetime.now(timezone.utc).isoformat(),
+        "analyzed_at": analyzed_at,
         "files_scanned": len(file_summaries),
         "total_lines_scanned": total_lines_scanned,
         "file_summaries": file_summaries,
         "posture_score": posture_score,
         "total_findings": len(all_findings),
         "severity_counts": severity_counts,
-        "findings": [asdict(item) for item in all_findings],
+        "scan_id": stored["scan_id"],
+        "inventory": stored["inventory"],
+        "findings": stored["findings"],
     }
 
     global LATEST_SOURCE_SCAN
@@ -627,6 +686,102 @@ def api_export_pdf():
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+def _findings_for_cbom(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+    findings = payload.get("findings")
+    if not isinstance(findings, list):
+        return []
+    if findings and isinstance(findings[0], dict) and "mosca" in findings[0]:
+        return findings
+    return annotate_findings(findings)
+
+
+@app.route("/api/export-cbom", methods=["POST"])
+@api_login_required
+def api_export_cbom():
+    """Download a CycloneDX CBOM for the current scan or a stored scan id."""
+    payload = request.get_json(silent=True) or {}
+    scan_id = payload.get("scan_id")
+    if scan_id and not payload.get("findings"):
+        stored = load_scan(int(scan_id), _current_user_id())
+        if not stored:
+            return jsonify({"error": "Scan not found."}), 404
+        document = build_cyclonedx_cbom(
+            {"analyzed_at": stored["created_at"]},
+            stored["findings"],
+        )
+    else:
+        findings = payload.get("findings")
+        if not isinstance(findings, list):
+            return jsonify({"error": "Provide scan findings or a scan_id."}), 400
+        document = build_cyclonedx_cbom(payload, _findings_for_cbom(payload))
+
+    return jsonify(document)
+
+
+@app.route("/api/inventory", methods=["GET"])
+@api_login_required
+def api_inventory():
+    """List stored scans, or one scan when scan_id is provided."""
+    scan_id = request.args.get("scan_id", type=int)
+    user_id = _current_user_id()
+    if scan_id:
+        stored = load_scan(scan_id, user_id)
+        if not stored:
+            return jsonify({"error": "Scan not found."}), 404
+        return jsonify(stored)
+    return jsonify({"scans": list_scans(user_id)})
+
+
+@app.route("/api/mosca", methods=["POST"])
+@api_login_required
+def api_mosca():
+    """Evaluate Mosca's inequality x + y > z for caller-supplied years."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        shelf = float(payload.get("shelf_life_years"))
+        migration = float(payload.get("migration_years"))
+        crqc = float(payload.get("crqc_years", 10))
+    except (TypeError, ValueError):
+        return jsonify({"error": "shelf_life_years, migration_years, and crqc_years must be numbers."}), 400
+    if min(shelf, migration, crqc) < 0 or max(shelf, migration, crqc) > 100:
+        return jsonify({"error": "Years must be between 0 and 100."}), 400
+    return jsonify(evaluate_mosca(shelf, migration, crqc))
+
+
+@app.route("/api/discover-tls", methods=["POST"])
+@api_login_required
+def api_discover_tls():
+    """Inventory the cipher and certificate presented by one hostname."""
+    payload = request.get_json(silent=True) or {}
+    host = str(payload.get("host") or "")
+    try:
+        port = int(payload.get("port") or 443)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Port must be a number."}), 400
+    try:
+        discovered = inspect_tls_endpoint(host, port)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except (OSError, socket.timeout, socket.gaierror) as exc:
+        return jsonify({"error": f"Could not connect to that host: {exc}"}), 502
+
+    findings = analyze_crypto_input(discovered["content"])
+    posture_score, severity_counts = compute_posture_summary([item.severity for item in findings])
+    analyzed_at = datetime.now(timezone.utc).isoformat()
+    stored = _store_classified_scan("tls-endpoint", analyzed_at, posture_score, [asdict(item) for item in findings])
+    return jsonify(
+        {
+            "endpoint": {key: discovered[key] for key in ("host", "port", "protocol", "cipher", "subject", "issuer", "not_before", "not_after")},
+            "analyzed_at": analyzed_at,
+            "posture_score": posture_score,
+            "severity_counts": severity_counts,
+            "scan_id": stored["scan_id"],
+            "inventory": stored["inventory"],
+            "findings": stored["findings"],
+        }
     )
 
 
