@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Quantum Vulnerability Analysis Dashboard — ECDAT{% endblock %}
+
+{% block content %}
+<section class="scanner-section section">
+  <div class="container">
+    <div class="scanner-header">
+      <div>
+        <span class="section-eyebrow">ECDAT Post-Quantum Readiness</span>
+        <h1 class="section-title">Quantum Vulnerability Analysis Dashboard</h1>
+        <p class="section-subtitle">
+          Evaluates real cryptographic findings from your uploaded source code against Shor's algorithm,
+          Grover's search, NIST PQC standards (ML-KEM-768), and conventional weaknesses.
+        </p>
+      </div>
+      <div class="workspace-actions">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          id="downloadQuantumPdfBtn"
+          disabled
+          title="Scan source code files first to enable Quantum Security Analysis PDF download"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M12 18v-6"></path>
+            <path d="m9 15 3 3 3-3"></path>
+          </svg>
+          <span>Download Quantum PDF</span>
+        </button>
+        <a href="{{ url_for('code_scanner') }}" class="btn btn-secondary btn-sm">Source Code Scanner</a>
+      </div>
+    </div>
+
+    <!-- Empty State when no real source code scan has been executed yet -->
+    <div class="quantum-empty-card" id="quantumEmptyState">
+      <div class="quantum-empty-copy">
+        <span class="about-panel-tag">Live Source Data Required</span>
+        <h2>No Source Code Scan Loaded Yet</h2>
+        <p>
+          ECDAT never generates simulated or placeholder quantum results. Upload Python (<code>.py</code>),
+          Java (<code>.java</code>), JavaScript (<code>.js</code>), or text (<code>.txt</code>) files below
+          or run a scan in the <a href="{{ url_for('code_scanner') }}" class="text-link">Source Code Scanner</a>
+          to populate this dashboard with real findings.
+        </p>
+      </div>
+      <form id="quantumQuickUploadForm" class="quantum-inline-upload" enctype="multipart/form-data">
+        <input type="file" id="quantumFileInput" name="files" accept=".py,.java,.js,.txt" multiple hidden>
+        <label for="quantumFileInput" class="btn btn-secondary">Choose Source Files (.py, .java, .js, .txt)</label>
+        <button type="submit" class="btn btn-primary" id="quantumUploadSubmitBtn" disabled>
+          <span>Scan &amp; Analyze Quantum Risk</span>
+        </button>
+        <span class="input-hint" id="quantumDashboardStatus">Waiting for uploaded source files.</span>
+      </form>
+    </div>
+
+    <!-- Populated strictly from real /api/quantum-analysis results -->
+    <div id="quantumDashboardContent" hidden>
+      <div class="quantum-banner-card" id="quantumReadinessBanner">
+        <div>
+          <span class="score-label">Overall Quantum Readiness</span>
+          <h2 class="quantum-banner-title" id="quantumReadinessLabel">--</h2>
+          <p class="quantum-banner-summary" id="quantumReadinessSummary">--</p>
+        </div>
+        <div class="quantum-banner-meta">
+          <span class="mono" id="quantumScanMeta">0 file(s) &bull; 0 lines</span>
+          <button type="button" class="btn-chip" id="quantumReuploadTrigger">Scan New Files</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="quantum-kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Algorithms Detected</span>
+          <div class="kpi-value" id="kpiTotalAlgorithms">0</div>
+          <span class="kpi-sub" id="kpiUniqueAlgorithms">0 unique primitives</span>
+        </article>
+        <article class="kpi-card kpi-vulnerable">
+          <span class="kpi-label">Quantum-Vulnerable</span>
+          <div class="kpi-value" id="kpiQuantumVulnerable">0</div>
+          <span class="kpi-sub">Exposed to Shor's algorithm</span>
+        </article>
+        <article class="kpi-card kpi-secure">
+          <span class="kpi-label">Post-Quantum Ready</span>
+          <div class="kpi-value" id="kpiPostQuantumReady">0</div>
+          <span class="kpi-sub">NIST PQC &amp; 256-bit/384+ margin</span>
+        </article>
+        <article class="kpi-card kpi-review">
+          <span class="kpi-label">Requires Review</span>
+          <div class="kpi-value" id="kpiRequiresReview">0</div>
+          <span class="kpi-sub">Grover / key-size / hash checks</span>
+        </article>
+        <article class="kpi-card kpi-deprecated">
+          <span class="kpi-label">Deprecated / Broken</span>
+          <div class="kpi-value" id="kpiDeprecatedBroken">0</div>
+          <span class="kpi-sub">Conventional weaknesses</span>
+        </article>
+      </div>
+
+      <!-- Visual Charts -->
+      <div class="quantum-charts-grid">
+        <article class="scanner-panel chart-card">
+          <div class="panel-toolbar">
+            <span class="panel-title">Algorithm Posture Distribution</span>
+            <span class="file-types-badge">Vulnerable vs Secure vs Deprecated</span>
+          </div>
+          <div class="donut-layout">
+            <div class="donut-svg-wrap" id="quantumDonutChart" aria-label="Algorithm posture distribution chart"></div>
+            <div class="chart-legend" id="quantumDonutLegend"></div>
+          </div>
+        </article>
+
+        <article class="scanner-panel chart-card">
+          <div class="panel-toolbar">
+            <span class="panel-title">Quantum vs Conventional Risk Origin</span>
+            <span class="file-types-badge">Threat Classification</span>
+          </div>
+          <div class="bar-chart-list" id="quantumOriginChart"></div>
+        </article>
+      </div>
+
+      <!-- Algorithm Comparison Table -->
+      <article class="scanner-panel quantum-section-card">
+        <div class="panel-toolbar">
+          <span class="panel-title">Algorithm Quantum Comparison Matrix</span>
+          <span class="input-hint" id="quantumTableCount">0 algorithm(s)</span>
+        </div>
+        <div class="table-scroll">
+          <table class="quantum-table">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Occurrences &amp; Locations</th>
+                <th>Risk Origin</th>
+                <th>Quantum Status</th>
+                <th>Severity</th>
+                <th>Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody id="quantumComparisonBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Detailed Explanations + Security Recommendations -->
+      <div class="quantum-bottom-grid">
+        <article class="scanner-panel">
+          <div class="panel-toolbar">
+            <span class="panel-title">Why Each Algorithm Is Vulnerable or Resistant</span>
+            <span class="file-types-badge">Cryptographic Rationale</span>
+          </div>
+          <div class="findings-list quantum-scroll-list" id="quantumExplanationsList"></div>
+        </article>
+
+        <article class="scanner-panel">
+          <div class="panel-toolbar">
+            <span class="panel-title">Prioritized Security Recommendations</span>
+            <span class="file-types-badge">PQC Migration Plan</span>
+          </div>
+          <div class="findings-list quantum-scroll-list" id="quantumRecommendationsList"></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Cryptographic Analyzer — ECDAT{% endblock %}
+
+{% block content %}
+<section class="scanner-section section">
+  <div class="container">
+    <div class="scanner-header">
+      <div>
+        <span class="section-eyebrow">ECDAT Interactive Workspace</span>
+        <h1 class="section-title">Cryptographic Quick Analyzer</h1>
+        <p class="section-subtitle">
+          Paste TLS configurations, cipher suites, certificate metadata, or algorithm identifiers below.
+          The Flask analysis engine classifies risk severity and post-quantum readiness.
+        </p>
+      </div>
+      <div class="workspace-actions">
+        <a href="{{ url_for('code_scanner') }}" class="btn btn-primary btn-sm">Open Source Code Scanner</a>
+        <a href="{{ url_for('home') }}#home" class="btn btn-secondary">Back to Overview</a>
+      </div>
+    </div>
+
+    <div class="scanner-layout">
+      <div class="scanner-panel">
+        <div class="panel-toolbar">
+          <span class="panel-title">Input Cryptographic Configuration / Primitives</span>
+          <div class="preset-buttons">
+            <button type="button" class="btn-chip" id="loadLegacySample">Load Legacy Sample</button>
+            <button type="button" class="btn-chip" id="loadModernSample">Load PQC Sample</button>
+          </div>
+        </div>
+
+        <textarea id="cryptoInput" class="crypto-textarea" rows="11" placeholder="Example:
+ssl_protocols TLSv1.1 TLSv1.2 TLSv1.3;
+cipher_suite TLS_RSA_WITH_3DES_EDE_CBC_SHA
+signing_alg SHA-1 RSA-1024
+kms_envelope AES-256-GCM ML-KEM-768"></textarea>
+
+        <div class="panel-footer">
+          <span class="input-hint" id="scannerStatus">Ready to analyze via <code>/api/analyze</code></span>
+          <button type="button" class="btn btn-primary" id="runAnalysisBtn">
+            <span>Run Cryptographic Analysis</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="scanner-results-panel">
+        <div class="score-banner">
+          <div>
+            <span class="score-label">Posture Score</span>
+            <div class="score-value" id="postureScore">--</div>
+          </div>
+          <div class="severity-pills" id="severitySummary">
+            <span class="sev-pill sev-critical">Critical: <strong>0</strong></span>
+            <span class="sev-pill sev-high">High: <strong>0</strong></span>
+            <span class="sev-pill sev-medium">Medium: <strong>0</strong></span>
+            <span class="sev-pill sev-pass">Pass: <strong>0</strong></span>
+          </div>
+        </div>
+
+        <div class="findings-list" id="findingsContainer">
+          <div class="empty-state">
+            <p>Submit configuration text or load a sample to inspect detected cryptographic algorithms, risk severity, quantum status, and remediation steps.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

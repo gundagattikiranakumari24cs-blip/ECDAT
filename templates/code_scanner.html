@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Source Code Cryptographic Scanner — ECDAT{% endblock %}
+
+{% block content %}
+<section class="scanner-section section">
+  <div class="container">
+    <div class="scanner-header">
+      <div>
+        <span class="section-eyebrow">ECDAT Source Code Audit</span>
+        <h1 class="section-title">Source Code Cryptographic Scanner</h1>
+        <p class="section-subtitle">
+          Upload Python (<code>.py</code>), Java (<code>.java</code>), JavaScript (<code>.js</code>), or text (<code>.txt</code>)
+          files to detect real cryptographic references (AES, DES, 3DES, RSA, SHA, MD5, RC4, ML-KEM-768) with exact line numbers and remediation guidance.
+        </p>
+      </div>
+      <div class="workspace-actions">
+        <a href="{{ url_for('quantum_dashboard') }}" class="btn btn-secondary btn-sm">Quantum Analysis</a>
+        <a href="{{ url_for('scanner') }}" class="btn btn-secondary">Quick Config Analyzer</a>
+        <a href="{{ url_for('home') }}#home" class="btn btn-secondary">Back to Overview</a>
+      </div>
+    </div>
+
+    <div class="scanner-layout">
+      <div class="scanner-panel">
+        <div class="panel-toolbar">
+          <span class="panel-title">Upload Source Files</span>
+          <span class="file-types-badge">.py &bull; .java &bull; .js &bull; .txt (Max 1 MB/file)</span>
+        </div>
+
+        <form id="codeScanForm" enctype="multipart/form-data">
+          <label for="sourceFileInput" class="upload-dropzone" id="uploadDropzone">
+            <input
+              type="file"
+              id="sourceFileInput"
+              name="files"
+              accept=".py,.java,.js,.txt"
+              multiple
+              hidden
+            >
+            <div class="upload-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <strong>Drag &amp; drop source files here, or click to browse</strong>
+            <span class="upload-subtext">Supports single or multiple Python, Java, JavaScript, and TXT files</span>
+          </label>
+
+          <div class="selected-files-list" id="selectedFilesList" aria-live="polite"></div>
+
+          <div class="panel-footer">
+            <span class="input-hint" id="codeScannerStatus">No files selected yet.</span>
+            <div class="preset-buttons">
+              <button type="button" class="btn btn-secondary btn-sm" id="clearFilesBtn" hidden>Clear</button>
+              <button type="submit" class="btn btn-primary" id="scanFilesBtn">
+                <span>Scan Uploaded Code</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="file-summary-strip" id="fileSummaryStrip" hidden>
+          <span class="panel-title">Scanned Files Summary</span>
+          <div class="file-summary-items" id="fileSummaryItems"></div>
+        </div>
+      </div>
+
+      <div class="scanner-results-panel">
+        <div class="score-banner">
+          <div>
+            <span class="score-label">Code Crypto Posture</span>
+            <div class="score-value" id="codePostureScore">--</div>
+          </div>
+          <div class="severity-pills" id="codeSeveritySummary">
+            <span class="sev-pill sev-critical">Critical: <strong>0</strong></span>
+            <span class="sev-pill sev-high">High: <strong>0</strong></span>
+            <span class="sev-pill sev-medium">Medium: <strong>0</strong></span>
+            <span class="sev-pill sev-low">Low: <strong>0</strong></span>
+            <span class="sev-pill sev-pass">Pass: <strong>0</strong></span>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="severity-filter" id="codeSeverityFilter" role="group" aria-label="Filter findings by severity">
+            <button type="button" class="btn-chip is-active" data-filter="all">All</button>
+            <button type="button" class="btn-chip" data-filter="Critical">Critical</button>
+            <button type="button" class="btn-chip" data-filter="High">High</button>
+            <button type="button" class="btn-chip" data-filter="Medium">Medium</button>
+            <button type="button" class="btn-chip" data-filter="Low">Low</button>
+            <button type="button" class="btn-chip" data-filter="Pass">Pass</button>
+          </div>
+          <div class="results-export-actions">
+            <button type="button" class="btn-chip" id="exportScanJsonBtn" hidden>Export JSON</button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              id="downloadPdfBtn"
+              disabled
+              title="Run a source code scan to enable PDF report download"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M12 18v-6"></path>
+                <path d="m9 15 3 3 3-3"></path>
+              </svg>
+              <span>Download PDF Report</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="findings-list code-findings-list" id="codeFindingsContainer">
+          <div class="empty-state">
+            <p>Upload one or more source files and click <strong>Scan Uploaded Code</strong> to inspect real cryptographic findings, line numbers, severity levels, and security recommendations.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

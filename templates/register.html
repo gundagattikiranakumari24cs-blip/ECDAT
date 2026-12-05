@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Register — ECDAT{% endblock %}
+
+{% block content %}
+<section class="auth-section section">
+  <div class="container auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-badge">
+          <img src="{{ url_for('static', filename='images/ecdat-logo.svg') }}" alt="ECDAT Shield" width="34" height="34">
+          <span>ECDAT Analyst Onboarding</span>
+        </div>
+        <h1>Create Your Account</h1>
+        <p>Register with your name, email, and a strong password to unlock ECDAT cryptographic discovery tools.</p>
+      </div>
+
+      {% if error %}
+      <div class="alert-banner alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('register') }}" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="registerName">Full Name</label>
+          <input
+            type="text"
+            id="registerName"
+            name="name"
+            class="form-input"
+            placeholder="Aarav Sharma"
+            value="{{ name or '' }}"
+            minlength="2"
+            maxlength="80"
+            required
+            autocomplete="name"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="registerEmail">Email Address</label>
+          <input
+            type="email"
+            id="registerEmail"
+            name="email"
+            class="form-input"
+            placeholder="analyst@enterprise.com"
+            value="{{ email or '' }}"
+            required
+            autocomplete="email"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="registerPassword">Password</label>
+          <input
+            type="password"
+            id="registerPassword"
+            name="password"
+            class="form-input"
+            placeholder="Minimum 8 characters"
+            minlength="8"
+            required
+            autocomplete="new-password"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="registerConfirmPassword">Confirm Password</label>
+          <input
+            type="password"
+            id="registerConfirmPassword"
+            name="confirm_password"
+            class="form-input"
+            placeholder="Re-enter your password"
+            minlength="8"
+            required
+            autocomplete="new-password"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg auth-submit">
+          <span>Create Account</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span>Already registered?</span>
+        <a href="{{ url_for('login') }}" class="text-link">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

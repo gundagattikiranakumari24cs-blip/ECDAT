@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- HOME / HERO SECTION -->
+<section class="hero section" id="home">
+  <div class="container hero-grid">
+    <div class="hero-content reveal">
+      <div class="status-pill">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>Cryptographic Visibility &bull; PQC Transition Intelligence</span>
+      </div>
+
+      <h1 class="hero-title">
+        Discover, Audit &amp; Harden Your <span class="text-gradient">Enterprise Cryptography</span>
+      </h1>
+
+      <p class="hero-description">
+        <strong>Enterprise Cryptographic Discovery &amp; Analysis Tool (ECDAT)</strong> provides unified visibility
+        into TLS endpoints, digital certificates, source-code primitives, and KMS keys&mdash;pinpointing weak
+        ciphers and preparing your infrastructure for Post-Quantum Cryptography (PQC).
+      </p>
+
+      <div class="hero-cta">
+        <a href="{{ url_for('scanner') }}" class="btn btn-primary btn-lg" id="getStartedBtn">
+          <span>Get Started</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </a>
+        <a href="#features" class="btn btn-secondary btn-lg">
+          <span>Explore Features</span>
+        </a>
+      </div>
+
+      <div class="hero-metrics" aria-label="Platform capabilities summary">
+        <div class="metric-item">
+          <span class="metric-value">CBOM</span>
+          <span class="metric-label">Cryptographic Inventory</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-item">
+          <span class="metric-value">NIST PQC</span>
+          <span class="metric-label">ML-KEM &amp; ML-DSA Checks</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-item">
+          <span class="metric-value">Zero-Blindspot</span>
+          <span class="metric-label">Network, Code &amp; Cloud</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal" aria-label="Interactive cryptographic telemetry preview">
+      <div class="console-card">
+        <div class="console-header">
+          <div class="console-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="console-title">ecdat-engine &mdash; cryptographic-posture</span>
+          <span class="console-badge">LIVE TELEMETRY</span>
+        </div>
+
+        <div class="console-tabs" role="tablist" aria-label="Discovery domains">
+          <button class="console-tab is-active" type="button" role="tab" aria-selected="true" data-domain="tls">TLS &amp; PKI</button>
+          <button class="console-tab" type="button" role="tab" aria-selected="false" data-domain="code">Source Code</button>
+          <button class="console-tab" type="button" role="tab" aria-selected="false" data-domain="pqc">PQC Readiness</button>
+        </div>
+
+        <div class="console-body">
+          <div class="console-command">
+            <span class="prompt">$</span>
+            <code id="consoleCommandText">ecdat discover --target prod-mesh --profile nist-sp800-57</code>
+          </div>
+
+          <div class="console-stream" id="consoleStream" aria-live="polite"></div>
+
+          <div class="inventory-preview">
+            <div class="inventory-head">
+              <span>Discovered Asset</span>
+              <span>Cipher / Key</span>
+              <span>Status</span>
+            </div>
+            {% for row in sample_inventory %}
+            <div class="inventory-row">
+              <span class="mono truncate" title="{{ row.asset }}">{{ row.asset }}</span>
+              <span class="mono muted truncate">{{ row.key }}</span>
+              <span class="risk-badge risk-{{ row.risk | lower }}">{{ row.risk }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT ECDAT SECTION -->
+<section class="about section" id="about">
+  <div class="container">
+    <div class="section-header reveal">
+      <span class="section-eyebrow">About ECDAT</span>
+      <h2 class="section-title">Closing the Enterprise Cryptographic Blind Spot</h2>
+      <p class="section-subtitle">
+        Modern enterprises run thousands of hidden certificates, hardcoded algorithms, and third-party libraries.
+        ECDAT turns fragmented cryptographic sprawl into an actionable Cryptographic Bill of Materials (CBOM).
+      </p>
+    </div>
+
+    <div class="about-grid">
+      <article class="about-panel reveal">
+        <div class="about-panel-tag">The Challenge</div>
+        <h3>Why Cryptographic Discovery Matters</h3>
+        <p>
+          Deprecated primitives such as <strong>MD5</strong>, <strong>SHA-1</strong>, <strong>RC4</strong>,
+          <strong>TLS 1.0/1.1</strong>, and undersized <strong>RSA-1024</strong> keys frequently survive inside legacy
+          services and shadow APIs. Meanwhile, adversaries capturing encrypted traffic today pose a
+          <em>&ldquo;Harvest Now, Decrypt Later&rdquo;</em> risk ahead of fault-tolerant quantum computers.
+        </p>
+        <ul class="checklist">
+          <li>Uncover undocumented certificates and expiring X.509 trust chains</li>
+          <li>Detect weak symmetric ciphers, insecure hash functions, and short keys</li>
+          <li>Track readiness against NIST Post-Quantum Cryptography standards</li>
+        </ul>
+      </article>
+
+      <div class="pipeline-card reveal">
+        <div class="about-panel-tag">Architecture Workflow</div>
+        <h3>How ECDAT Works</h3>
+        <div class="pipeline-steps">
+          <div class="pipeline-step">
+            <div class="step-index">01</div>
+            <div class="step-body">
+              <h4>Discover &amp; Fingerprint</h4>
+              <p>Inspect TLS handshakes, certificate chains, config files, and source repositories to catalog every cryptographic primitive.</p>
+            </div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-index">02</div>
+            <div class="step-body">
+              <h4>Classify &amp; Risk Score</h4>
+              <p>Evaluate algorithm strength, key size, protocol version, and quantum resistance against industry security baselines.</p>
+            </div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-index">03</div>
+            <div class="step-body">
+              <h4>Prioritize &amp; Remediate</h4>
+              <p>Generate severity-ranked remediation guidance and PQC migration roadmaps for engineering and SecOps teams.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES SECTION -->
+<section class="features section" id="features">
+  <div class="container">
+    <div class="section-header reveal">
+      <span class="section-eyebrow">Core Capabilities</span>
+      <h2 class="section-title">Engineered for Deep Cryptographic Analysis</h2>
+      <p class="section-subtitle">
+        Six integrated security modules designed to automate discovery, enforce cryptographic hygiene, and accelerate post-quantum migration.
+      </p>
+    </div>
+
+    <div class="features-grid">
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+            <path d="M11 8v6"></path>
+            <path d="M8 11h6"></path>
+          </svg>
+        </div>
+        <h3>Automated Asset Discovery</h3>
+        <p>Continuously map cryptographic assets across web endpoints, internal microservices, configuration files, and application codebases.</p>
+        <span class="feature-tag">CBOM Generation</span>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <h3>Cipher &amp; Key Strength Audit</h3>
+        <p>Flag weak hashes (MD5, SHA-1), deprecated ciphers (RC4, 3DES), legacy TLS 1.0/1.1 protocols, and insufficient RSA or DH key lengths.</p>
+        <span class="feature-tag">Policy Enforcement</span>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"></path>
+          </svg>
+        </div>
+        <h3>Post-Quantum Readiness</h3>
+        <p>Classify algorithms by Shor and Grover exposure and track enterprise transition toward NIST PQC standards like ML-KEM and ML-DSA.</p>
+        <span class="feature-tag">Quantum Resilience</span>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+        </div>
+        <h3>Certificate &amp; Key Lifecycle</h3>
+        <p>Monitor X.509 certificate chains, issuer trust posture, and rotation windows to eliminate unexpected outages and expired endpoints.</p>
+        <span class="feature-tag">PKI Governance</span>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"></path>
+            <path d="m19 9-5 5-4-4-3 3"></path>
+          </svg>
+        </div>
+        <h3>Quantified Risk Scoring</h3>
+        <p>Compute real-time cryptographic posture scores with Critical, High, Medium, and Pass severity breakdowns for rapid triage.</p>
+        <span class="feature-tag">Risk Analytics</span>
+      </article>
+
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+        </div>
+        <h3>Actionable Remediation</h3>
+        <p>Deliver clear upgrade paths mapped to modern AEAD cipher suites, TLS 1.3 configurations, and compliance benchmarks.</p>
+        <span class="feature-tag">SecOps Ready</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- GET STARTED CTA BANNER -->
+<section class="cta-section section">
+  <div class="container">
+    <div class="cta-card reveal">
+      <div class="cta-copy">
+        <span class="section-eyebrow">Interactive Prototype</span>
+        <h2>Ready to Inspect Your Cryptographic Posture?</h2>
+        <p>
+          Launch the built-in ECDAT Cryptographic Quick Analyzer to scan TLS configurations, cipher lists,
+          and algorithm definitions in real time.
+        </p>
+      </div>
+      <div class="cta-action">
+        <a href="{{ url_for('scanner') }}" class="btn btn-primary btn-lg">
+          <span>Get Started Now</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

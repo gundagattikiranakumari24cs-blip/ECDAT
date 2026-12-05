@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Login — ECDAT{% endblock %}
+
+{% block content %}
+<section class="auth-section section">
+  <div class="container auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-badge">
+          <img src="{{ url_for('static', filename='images/ecdat-logo.svg') }}" alt="ECDAT Shield" width="34" height="34">
+          <span>ECDAT Secure Access</span>
+        </div>
+        <h1>Sign In to ECDAT</h1>
+        <p>Authenticate to access the Quick Analyzer, Source Code Scanner, and Quantum Vulnerability Dashboard.</p>
+      </div>
+
+      {% if error %}
+      <div class="alert-banner alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form" novalidate>
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
+
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input
+            type="email"
+            id="loginEmail"
+            name="email"
+            class="form-input"
+            placeholder="analyst@enterprise.com"
+            value="{{ email or '' }}"
+            required
+            autocomplete="email"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input
+            type="password"
+            id="loginPassword"
+            name="password"
+            class="form-input"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg auth-submit">
+          <span>Sign In</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span>Don't have an ECDAT account?</span>
+        <a href="{{ url_for('register') }}" class="text-link">Create an account</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
